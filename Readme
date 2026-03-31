@@ -1,0 +1,172 @@
+# 🗒️ Smart Notes Organiser Agent
+
+An AI-powered full-stack application that uses **Google Gemini 2.5 Flash** via **Google ADK** to transform raw, messy study notes into structured, exam-ready formats — and saves them automatically to **Google Sheets** via an **MCP server**.
+
+---
+
+## ✨ Features
+
+- **AI-Powered Structuring** — Gemini 2.5 Flash organises raw notes into topics, definitions, key points, formulas, and summaries
+- **Google Sheets Integration** — Structured notes are saved automatically via a custom MCP (Model Context Protocol) server
+- **Modern Premium UI** — Clean dark-mode frontend with glassmorphism design, fully responsive
+- **REST API** — FastAPI backend with `/organize` and `/notes` endpoints
+- **MCP Toolset** — Custom `save_note` and `get_notes` tools exposed over stdio MCP
+
+---
+
+## 🗂️ Project Structure
+
+```
+Smart Notes Organiser Agent/
+│
+├── app.py                  # FastAPI entry point
+├── requirements.txt
+├── .env                    # Environment variables (not committed)
+│
+├── agent/
+│   ├── __init__.py
+│   └── agent.py            # Google ADK agent with Gemini + MCP tools
+│
+├── mcp_server/
+│   ├── __init__.py
+│   ├── server.py           # MCP server (save_note, get_notes tools)
+│   └── sheets.py           # Google Sheets v4 helper
+│
+└── Frontend/
+    └── index.html          # Single-page frontend UI
+```
+
+---
+
+## ⚙️ Setup Instructions
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/your-username/smart-notes-organiser-agent.git
+cd smart-notes-organiser-agent
+```
+
+### 2. Create and Activate a Virtual Environment
+
+```bash
+# Windows
+python -m venv .venv
+.venv\Scripts\activate
+
+# macOS/Linux
+python -m venv .venv
+source .venv/bin/activate
+```
+
+### 3. Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Set Up Google Sheets
+
+1. Create a **Google Cloud project** and enable the **Google Sheets API**
+2. Create a **Service Account** and download the JSON credentials
+3. Share your target Google Sheet with the service account email (Editor access)
+4. Note the **Spreadsheet ID** from the sheet URL
+
+### 5. Configure Environment Variables
+
+Create a `.env` file in the project root:
+
+```env
+SPREADSHEET_ID=your_google_spreadsheet_id_here
+SHEET_NAME=Notes
+
+# Option A: Paste the full service account JSON as a string
+GOOGLE_SERVICE_ACCOUNT_JSON={"type":"service_account","project_id":"..."}
+
+# Option B: Path to the service account JSON file
+# GOOGLE_APPLICATION_CREDENTIALS=path/to/credentials.json
+```
+
+### 6. Run the Application
+
+```bash
+uvicorn app:app --host 0.0.0.0 --port 8000 --reload
+```
+
+Open your browser and visit: [http://localhost:8000](http://localhost:8000)
+
+---
+
+## 🔌 API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/` | Serves the frontend UI |
+| `GET` | `/health` | Health check |
+| `POST` | `/organize` | Organise raw notes via Gemini AI |
+| `GET` | `/notes` | Retrieve all saved notes (optional `?topic=` filter) |
+
+### Example — Organise Notes
+
+```bash
+curl -X POST http://localhost:8000/organize \
+  -H "Content-Type: application/json" \
+  -d '{"raw_notes": "Newton laws: 1st law inertia, 2nd F=ma, 3rd action reaction..."}'
+```
+
+---
+
+## 🧠 How It Works
+
+1. User submits raw notes via the UI or API
+2. The **Google ADK Agent** sends the notes to **Gemini 2.5 Flash**
+3. Gemini structures the content and calls the `save_note` **MCP tool**
+4. The **MCP server** receives the structured note and appends it to **Google Sheets**
+5. The structured output is returned to the user
+
+---
+
+## 🛠️ Tech Stack
+
+| Layer | Technology |
+|-------|------------|
+| AI Model | Google Gemini 2.5 Flash |
+| Agent Framework | Google ADK (Agent Development Kit) |
+| MCP Server | Python MCP (stdio) |
+| Backend | FastAPI + Uvicorn |
+| Storage | Google Sheets API v4 |
+| Frontend | Vanilla HTML/CSS/JS |
+
+---
+
+## 📋 Requirements
+
+See [`requirements.txt`](requirements.txt) for the full list. Key dependencies:
+
+- `google-adk`
+- `google-generativeai`
+- `fastapi`
+- `uvicorn`
+- `mcp`
+- `google-auth`
+- `google-api-python-client`
+- `python-dotenv`
+
+---
+
+## 🔒 Environment Variables Reference
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `SPREADSHEET_ID` | ✅ | Google Sheet ID from the URL |
+| `SHEET_NAME` | ❌ | Sheet tab name (default: `Notes`) |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | ✅* | Full service account JSON as string |
+| `GOOGLE_APPLICATION_CREDENTIALS` | ✅* | Path to service account JSON file |
+
+*One of `GOOGLE_SERVICE_ACCOUNT_JSON` or `GOOGLE_APPLICATION_CREDENTIALS` is required.
+
+---
+
+## 📄 License
+
+MIT License — feel free to use and modify.

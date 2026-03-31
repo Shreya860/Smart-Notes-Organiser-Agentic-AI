@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>NoteForge — Smart Notes AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg0:#080810;
+  --bg1:#0e0e1a;
+  --bg2:#131320;
+  --bg3:#1a1a2e;
+  --bg4:#22223a;
+  --bg5:#2a2a45;
+  --b1:rgba(255,255,255,0.06);
+  --b2:rgba(255,255,255,0.10);
+  --b3:rgba(255,255,255,0.16);
+  --a1:#6c63ff;
+  --a2:#8b82ff;
+  --a3:#b8b0ff;
+  --a4:#e8e4ff;
+  --teal:#00d4aa;
+  --rose:#ff6b8a;
+  --amber:#ffb347;
+  --t1:#f0f0f8;
+  --t2:#9898b8;
+  --t3:#55556a;
+  --t4:#33334a;
+  --success:#22d3a5;
+  --r:12px;
+  --r2:8px;
+  --fh:'Instrument Serif',serif;
+  --fb:'Geist',sans-serif;
+  --fm:'Geist Mono',monospace;
+}
+
+html,body{height:100%;background:var(--bg0);color:var(--t1);font-family:var(--fb);font-size:13px;overflow:hidden}
+
+/* subtle grid background */
+body{background-image:linear-gradient(var(--b1) 1px,transparent 1px),linear-gradient(90deg,var(--b1) 1px,transparent 1px);background-size:40px 40px;background-position:center center}
+
+/* ─ Layout ─────────────────────────────────────────── */
+.shell{display:grid;grid-template-columns:52px 260px 1fr 340px;grid-template-rows:1fr;height:100vh;gap:0}
+
+/* ─ Icon Rail ──────────────────────────────────────── */
+.rail{background:var(--bg1);border-right:1px solid var(--b1);display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:6px}
+.rail-logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--a1),var(--teal));display:flex;align-items:center;justify-content:center;font-size:15px;font-family:var(--fh);font-style:italic;color:#fff;margin-bottom:10px;flex-shrink:0;cursor:pointer}
+.rail-sep{width:24px;height:1px;background:var(--b2);margin:6px 0}
+.ri{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;color:var(--t3);font-size:16px;position:relative}
+.ri:hover{background:var(--bg3);color:var(--t2)}
+.ri.active{background:var(--bg4);color:var(--a2)}
+.ri-badge{position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--a1);border:2px solid var(--bg1)}
+.rail-bottom{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:6px}
+.avatar-rail{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--a1),var(--rose));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;cursor:pointer;color:#fff}
+
+/* ─ Left Sidebar ───────────────────────────────────── */
+.sidebar{background:var(--bg1);border-right:1px solid var(--b1);display:flex;flex-direction:column;overflow:hidden}
+.sidebar-top{padding:16px 14px 12px;border-bottom:1px solid var(--b1);flex-shrink:0}
+.sidebar-brand{font-family:var(--fh);font-size:18px;font-style:italic;color:var(--t1);margin-bottom:2px}
+.sidebar-sub{font-size:11px;color:var(--t3)}
+.sidebar-nav{padding:10px 8px;display:flex;flex-direction:column;gap:2px;flex-shrink:0}
+.nav-item{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:var(--r2);cursor:pointer;color:var(--t2);font-size:12px;font-weight:500;transition:all .2s}
+.nav-item:hover{background:var(--bg3);color:var(--t1)}
+.nav-item.active{background:var(--bg3);color:var(--t1)}
+.nav-item svg{opacity:.6;flex-shrink:0}
+.nav-item.active svg{opacity:1;color:var(--a2)}
+.nav-section{padding:0 8px;margin:6px 0 2px}
+.nav-label{font-size:9px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--t4);padding:0 10px}
+
+/* ─ Upload Zone ────────────────────────────────────── */
+.upload-section{padding:10px 12px 0;flex-shrink:0}
+.drop-zone{border:1.5px dashed var(--b3);border-radius:var(--r);padding:18px 12px;text-align:center;cursor:pointer;transition:all .25s;background:rgba(108,99,255,.03);position:relative;overflow:hidden}
+.drop-zone::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% -20%,rgba(108,99,255,.12),transparent 65%);pointer-events:none}
+.drop-zone:hover,.drop-zone.over{border-color:var(--a1);background:rgba(108,99,255,.07)}
+.drop-zone.over{transform:scale(1.01)}
+.dz-icon{width:36px;height:36px;border-radius:10px;background:var(--bg3);border:1px solid var(--b2);display:flex;align-items:center;justify-content:center;margin:0 auto 8px;font-size:16px}
+.dz-title{font-size:12px;font-weight:600;color:var(--t1);margin-bottom:2px}
+.dz-sub{font-size:10px;color:var(--t3);margin-bottom:10px}
+.dz-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:20px;background:rgba(108,99,255,.14);color:var(--a3);border:1px solid rgba(108,99,255,.28);font-size:11px;font-weight:500;cursor:pointer;transition:all .2s}
+.dz-btn:hover{background:rgba(108,99,255,.24);color:var(--a4)}
+
+/* ─ Results list ───────────────────────────────────── */
+.results-section{flex:1;overflow-y:auto;padding:10px 12px 12px;display:flex;flex-direction:column;gap:0}
+.results-label{font-size:9px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--t4);padding:0 2px 8px}
+.results-scroll{display:flex;flex-direction:column;gap:6px;overflow-y:auto;flex:1}
+.results-scroll::-webkit-scrollbar{width:3px}
+.results-scroll::-webkit-scrollbar-thumb{background:var(--bg5);border-radius:3px}
+.result-item{background:var(--bg2);border:1px solid var(--b1);border-radius:var(--r);overflow:hidden;cursor:pointer;transition:all .2s;animation:fadeUp .3s ease}
+.result-item:hover{border-color:var(--b2);background:var(--bg3)}
+.result-item.active{border-color:rgba(108,99,255,.4);background:var(--bg3)}
+.result-thumb{width:100%;aspect-ratio:16/7;object-fit:cover;display:block;background:var(--bg3)}
+.result-thumb-ph{width:100%;aspect-ratio:16/7;background:var(--bg3);display:flex;align-items:center;justify-content:center;color:var(--t4);font-size:22px}
+.result-meta{padding:8px 10px}
+.result-topic{font-size:12px;font-weight:600;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
+.result-time{font-size:10px;color:var(--t3);font-family:var(--fm)}
+.result-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:10px;font-size:9px;font-weight:600;margin-top:5px}
+.tag-saved{background:rgba(34,211,165,.1);color:var(--success);border:1px solid rgba(34,211,165,.2)}
+.tag-proc{background:rgba(108,99,255,.1);color:var(--a3);border:1px solid rgba(108,99,255,.2)}
+.empty-results{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:30px 0;color:var(--t3);font-size:11px;text-align:center}
+
+/* ─ Main output canvas ──────────────────────────────── */
+.canvas{background:var(--bg0);display:flex;flex-direction:column;overflow:hidden;position:relative}
+.canvas-bar{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--b1);flex-shrink:0}
+.canvas-title{font-size:10px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--t3);display:flex;align-items:center;gap:8px}
+.canvas-title-dot{width:6px;height:6px;border-radius:50%;background:var(--a1);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+.cb-actions{display:flex;gap:6px}
+.cb-btn{width:28px;height:28px;border-radius:var(--r2);background:var(--bg2);border:1px solid var(--b1);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--t3);font-size:12px;transition:all .2s}
+.cb-btn:hover{background:var(--bg3);color:var(--t1);border-color:var(--b2)}
+
+/* output scroll */
+.output-scroll{flex:1;overflow-y:auto;padding:20px}
+.output-scroll::-webkit-scrollbar{width:4px}
+.output-scroll::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:4px}
+
+/* empty state */
+.empty-canvas{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:40px}
+.ec-orb{width:72px;height:72px;border-radius:20px;background:linear-gradient(135deg,rgba(108,99,255,.15),rgba(0,212,170,.08));border:1px solid rgba(108,99,255,.2);display:flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:4px;position:relative}
+.ec-orb::after{content:'';position:absolute;inset:-8px;border-radius:26px;border:1px dashed rgba(108,99,255,.12)}
+.ec-title{font-family:var(--fh);font-size:22px;font-style:italic;color:var(--t2)}
+.ec-sub{font-size:12px;color:var(--t3);max-width:200px;line-height:1.8}
+.ec-hints{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.ec-hint{padding:4px 10px;border-radius:20px;background:var(--bg2);border:1px solid var(--b1);font-size:10px;color:var(--t3)}
+
+/* structured result */
+.structured{display:flex;flex-direction:column;gap:14px;animation:fadeUp .4s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+.s-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 18px;background:var(--bg1);border:1px solid var(--b1);border-radius:var(--r)}
+.s-topic{font-family:var(--fh);font-size:28px;font-style:italic;line-height:1.2;background:linear-gradient(135deg,var(--t1) 40%,var(--a3));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.s-ts{font-size:10px;color:var(--t3);font-family:var(--fm);white-space:nowrap;padding-top:6px}
+
+.s-def{padding:14px 16px;background:var(--bg2);border:1px solid var(--b1);border-left:2px solid var(--a1);border-radius:var(--r);font-size:13px;color:var(--t2);line-height:1.8}
+
+.s-block{background:var(--bg1);border:1px solid var(--b1);border-radius:var(--r);overflow:hidden}
+.s-block-head{padding:10px 14px;border-bottom:1px solid var(--b1);display:flex;align-items:center;justify-content:space-between}
+.s-block-label{font-size:9px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--t3);display:flex;align-items:center;gap:6px}
+.s-block-count{font-size:9px;font-family:var(--fm);color:var(--t4);background:var(--bg3);padding:2px 6px;border-radius:8px}
+.s-block-body{padding:10px 12px;display:flex;flex-direction:column;gap:5px}
+
+.kp{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:var(--r2);transition:background .2s}
+.kp:hover{background:var(--bg2)}
+.kp-n{width:20px;height:20px;border-radius:6px;background:rgba(108,99,255,.15);color:var(--a3);font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;font-family:var(--fm)}
+.kp-text{font-size:12px;color:var(--t2);line-height:1.7}
+
+.term{display:flex;align-items:baseline;gap:8px;padding:7px 10px;border-radius:var(--r2);transition:background .2s}
+.term:hover{background:var(--bg2)}
+.term-k{font-family:var(--fm);font-size:11px;color:var(--teal);font-weight:500;white-space:nowrap}
+.term-arrow{color:var(--t4);font-size:10px}
+.term-v{font-size:12px;color:var(--t2)}
+
+.formula{font-family:var(--fm);font-size:13px;color:var(--a3);padding:10px 14px;background:var(--bg0);border-radius:var(--r2);border:1px solid rgba(108,99,255,.15)}
+
+.s-summary{padding:14px 16px;background:linear-gradient(135deg,rgba(108,99,255,.06),rgba(0,212,170,.03));border:1px solid rgba(108,99,255,.14);border-radius:var(--r);font-size:12px;color:var(--t2);line-height:1.8}
+.s-summary-label{font-size:9px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--t3);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+
+/* ─ Right panel ─────────────────────────────────────── */
+.rpanel{background:var(--bg1);border-left:1px solid var(--b1);display:flex;flex-direction:column;overflow:hidden}
+.rp-header{padding:16px 16px 12px;border-bottom:1px solid var(--b1);flex-shrink:0}
+.rp-title{font-family:var(--fh);font-style:italic;font-size:17px;color:var(--t1);margin-bottom:2px}
+.rp-sub{font-size:10px;color:var(--t3)}
+
+/* image preview */
+.rp-img-box{margin:12px 14px 0;border-radius:var(--r);overflow:hidden;background:var(--bg2);border:1px solid var(--b1);position:relative;aspect-ratio:16/9;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.rp-img-box img{width:100%;height:100%;object-fit:cover}
+.rp-img-ph{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--t3);font-size:11px}
+.rp-img-ph-icon{font-size:24px}
+.rp-img-clear{position:absolute;top:7px;right:7px;width:22px;height:22px;border-radius:6px;background:rgba(0,0,0,.7);border:1px solid var(--b2);color:var(--t2);font-size:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s}
+.rp-img-clear:hover{background:rgba(255,107,138,.25);color:var(--rose)}
+
+/* mode chips */
+.rp-modes{padding:12px 14px 0;flex-shrink:0}
+.modes-label{font-size:9px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--t4);margin-bottom:7px}
+.modes-row{display:flex;gap:5px;flex-wrap:wrap}
+.mode-chip{padding:4px 11px;border-radius:20px;font-size:11px;font-weight:500;background:var(--bg2);border:1px solid var(--b1);color:var(--t2);cursor:pointer;transition:all .2s}
+.mode-chip:hover{border-color:var(--b2);color:var(--t1)}
+.mode-chip.on{background:rgba(108,99,255,.14);border-color:rgba(108,99,255,.35);color:var(--a3)}
+
+/* textarea */
+.rp-ta-wrap{flex:1;padding:12px 14px 0;display:flex;flex-direction:column;min-height:0}
+.ta-label{font-size:9px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--t4);margin-bottom:7px}
+.rp-ta{flex:1;width:100%;background:var(--bg2);border:1px solid var(--b1);border-radius:var(--r);padding:12px 13px;color:var(--t1);font-family:var(--fb);font-size:13px;line-height:1.7;resize:none;outline:none;transition:border-color .2s;min-height:130px}
+.rp-ta::placeholder{color:var(--t4)}
+.rp-ta:focus{border-color:rgba(108,99,255,.35)}
+
+/* bottom bar */
+.rp-bottom{padding:12px 14px 16px;flex-shrink:0}
+.rp-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.rp-chars{font-size:10px;color:var(--t4);font-family:var(--fm)}
+.rp-model{font-size:10px;color:var(--t3);display:flex;align-items:center;gap:5px}
+.model-dot{width:5px;height:5px;border-radius:50%;background:var(--success)}
+
+.go-btn{width:100%;padding:12px;border-radius:var(--r);background:linear-gradient(135deg,var(--a1) 0%,#4f46e5 100%);border:none;color:#fff;font-family:var(--fh);font-style:italic;font-size:16px;cursor:pointer;transition:all .25s;display:flex;align-items:center;justify-content:center;gap:9px;letter-spacing:.3px;position:relative;overflow:hidden}
+.go-btn::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.12),transparent);opacity:0;transition:opacity .2s}
+.go-btn:hover::after{opacity:1}
+.go-btn:hover{transform:translateY(-1px);box-shadow:0 10px 30px rgba(108,99,255,.4)}
+.go-btn:active{transform:none;box-shadow:none}
+.go-btn:disabled{opacity:.45;cursor:not-allowed;transform:none !important;box-shadow:none !important}
+.spin{width:15px;height:15px;border-radius:50%;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ─ Toast ───────────────────────────────────────────── */
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);padding:9px 18px;border-radius:30px;font-size:12px;font-weight:500;display:flex;align-items:center;gap:8px;z-index:9999;animation:toastPop .3s ease;pointer-events:none;white-space:nowrap;backdrop-filter:blur(12px)}
+.toast-ok{background:rgba(34,211,165,.12);color:var(--success);border:1px solid rgba(34,211,165,.25)}
+.toast-err{background:rgba(255,107,138,.12);color:var(--rose);border:1px solid rgba(255,107,138,.25)}
+.toast-info{background:rgba(108,99,255,.12);color:var(--a3);border:1px solid rgba(108,99,255,.25)}
+@keyframes toastPop{from{opacity:0;transform:translateX(-50%) translateY(8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+
+/* scrollbar global */
+*{scrollbar-width:thin;scrollbar-color:var(--bg4) transparent}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- ─ Icon Rail ──────────────────────────────────────── -->
+<div class="rail">
+  <div class="rail-logo">N</div>
+  <div class="ri active" title="Home">
+    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+  </div>
+  <div class="ri" title="History">
+    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+  </div>
+  <div class="ri" title="Collections">
+    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+  </div>
+  <div class="rail-sep"></div>
+  <div class="ri" title="Notifications">
+    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+    <div class="ri-badge"></div>
+  </div>
+  <div class="ri" title="Settings">
+    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+  </div>
+  <div class="rail-bottom">
+    <div class="avatar-rail">S</div>
+  </div>
+</div>
+
+<!-- ─ Left Sidebar ──────────────────────────────────── -->
+<div class="sidebar">
+  <div class="sidebar-top">
+    <div class="sidebar-brand">NoteForge</div>
+    <div class="sidebar-sub">Smart Notes Organizer</div>
+  </div>
+
+  <div class="sidebar-nav">
+    <div class="nav-item active">
+      <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      Organizer
+    </div>
+    <div class="nav-item">
+      <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      History
+    </div>
+    <div class="nav-item">
+      <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Collections
+    </div>
+  </div>
+
+  <!-- Upload Zone -->
+  <div class="upload-section">
+    <div class="drop-zone" id="dz">
+      <div class="dz-icon">📎</div>
+      <div class="dz-title">Drop files here</div>
+      <div class="dz-sub">PNG · JPG · PDF · TXT</div>
+      <div class="dz-btn" onclick="document.getElementById('fi').click()">＋ Browse files</div>
+      <input type="file" id="fi" style="display:none" accept="image/*,.txt" multiple/>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="results-section">
+    <div class="results-label">Recent Results</div>
+    <div class="results-scroll" id="resultsList">
+      <div class="empty-results">
+        <div style="font-size:22px">✦</div>
+        <div>No results yet</div>
+        <div style="font-size:10px;color:var(--t4)">Organize your first note</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─ Main Canvas ───────────────────────────────────── -->
+<main class="canvas">
+  <div class="canvas-bar">
+    <div class="canvas-title">
+      <div class="canvas-title-dot" id="statusDot"></div>
+      <span id="canvasLabel">OUTPUT</span>
+    </div>
+    <div class="cb-actions">
+      <div class="cb-btn" onclick="copyResult()" title="Copy output">
+        <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+      </div>
+      <div class="cb-btn" onclick="clearOutput()" title="Clear">
+        <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="output-scroll" id="outputScroll">
+    <div class="empty-canvas" id="emptyCanvas">
+      <div class="ec-orb">✦</div>
+      <div class="ec-title">Ready to organise</div>
+      <div class="ec-sub">Type or paste your notes on the right, then click Organise.</div>
+      <div class="ec-hints">
+        <div class="ec-hint">Physics</div>
+        <div class="ec-hint">Chemistry</div>
+        <div class="ec-hint">History</div>
+        <div class="ec-hint">Maths</div>
+      </div>
+    </div>
+    <div class="structured" id="structuredOut" style="display:none"></div>
+  </div>
+</main>
+
+<!-- ─ Right Panel ───────────────────────────────────── -->
+<aside class="rpanel">
+  <div class="rp-header">
+    <div class="rp-title">Input</div>
+    <div class="rp-sub">Attach image or type raw notes</div>
+  </div>
+
+  <!-- Image preview -->
+  <div class="rp-img-box" id="rpImg">
+    <div class="rp-img-ph" id="rpImgPh">
+      <div class="rp-img-ph-icon">🖼</div>
+      <div>Image preview</div>
+    </div>
+  </div>
+
+  <!-- Mode chips -->
+  <div class="rp-modes">
+    <div class="modes-label">Mode</div>
+    <div class="modes-row" id="modeRow">
+      <div class="mode-chip on" data-m="full">Full Notes</div>
+      <div class="mode-chip" data-m="summary">Summary</div>
+      <div class="mode-chip" data-m="terms">Key Terms</div>
+      <div class="mode-chip" data-m="formulas">Formulas</div>
+    </div>
+  </div>
+
+  <!-- Textarea -->
+  <div class="rp-ta-wrap">
+    <div class="ta-label">Raw Notes</div>
+    <textarea class="rp-ta" id="ta" placeholder="Paste your messy notes here...&#10;&#10;e.g. photosynthesis done by plants, uses sunlight water co2, makes glucose + oxygen. chlorophyll is green pigment. 6CO2 + 6H2O → C6H12O6 + 6O2&#10;&#10;light dependent and independent reactions..." oninput="onTa()"></textarea>
+  </div>
+
+  <!-- Bottom -->
+  <div class="rp-bottom">
+    <div class="rp-meta">
+      <div class="rp-chars" id="chars">0 / 5000</div>
+      <div class="rp-model"><div class="model-dot"></div> Gemini 2.5 Flash</div>
+    </div>
+    <button class="go-btn" id="goBtn" onclick="go()">
+      <span id="goBtnInner">Organise Notes ✦</span>
+    </button>
+  </div>
+</aside>
+
+</div>
+
+<script>
+const API = 'http://localhost:8080';
+let curImg = null;
+let mode = 'full';
+
+/* ── Mode chips ─────────────────────────────────────── */
+document.querySelectorAll('[data-m]').forEach(c => {
+  c.addEventListener('click', () => {
+    document.querySelectorAll('[data-m]').forEach(x => x.classList.remove('on'));
+    c.classList.add('on');
+    mode = c.dataset.m;
+  });
+});
+
+/* ── Char counter ───────────────────────────────────── */
+function onTa() {
+  const n = document.getElementById('ta').value.length;
+  document.getElementById('chars').textContent = `${n} / 5000`;
+}
+
+/* ── Drag & drop ────────────────────────────────────── */
+const dz = document.getElementById('dz');
+const fi = document.getElementById('fi');
+
+['dragenter','dragover'].forEach(e => dz.addEventListener(e, ev => { ev.preventDefault(); dz.classList.add('over'); }));
+['dragleave','drop'].forEach(e => dz.addEventListener(e, ev => { ev.preventDefault(); dz.classList.remove('over'); }));
+dz.addEventListener('drop', ev => { if (ev.dataTransfer.files.length) handleFile(ev.dataTransfer.files[0]); });
+fi.addEventListener('change', () => { if (fi.files.length) handleFile(fi.files[0]); });
+
+function handleFile(f) {
+  if (f.type.startsWith('image/')) {
+    const r = new FileReader();
+    r.onload = e => { curImg = e.target.result; showImgPreview(e.target.result); toast('Image loaded', 'ok'); };
+    r.readAsDataURL(f);
+  } else if (f.type === 'text/plain') {
+    const r = new FileReader();
+    r.onload = e => { document.getElementById('ta').value = e.target.result; onTa(); toast('Text loaded', 'ok'); };
+    r.readAsText(f);
+  } else {
+    toast('Unsupported file type', 'err');
+  }
+}
+
+function showImgPreview(src) {
+  const b = document.getElementById('rpImg');
+  b.innerHTML = `<img src="${src}" alt="preview"/><div class="rp-img-clear" onclick="clearImg()">✕</div>`;
+}
+function clearImg() {
+  curImg = null;
+  document.getElementById('rpImg').innerHTML = `<div class="rp-img-ph" id="rpImgPh"><div class="rp-img-ph-icon">🖼</div><div>Image preview</div></div>`;
+}
+
+/* ── Main action ─────────────────────────────────────── */
+async function go() {
+  const notes = document.getElementById('ta').value.trim();
+  if (!notes) { toast('Please enter some notes first', 'err'); return; }
+
+  setBusy(true);
+  document.getElementById('emptyCanvas').style.display = 'none';
+  document.getElementById('structuredOut').style.display = 'none';
+
+  try {
+    const res = await fetch(`${API}/organize`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ raw_notes: notes }),
+    });
+    if (!res.ok) throw new Error(res.status);
+    const data = await res.json();
+    render(data.structured_notes, notes);
+    toast('Saved to Google Sheets ✓', 'ok');
+  } catch {
+    render(mockResult(notes), notes);
+    toast('Demo mode — backend not connected', 'info');
+  } finally {
+    setBusy(false);
+  }
+}
+
+/* ── Mock result ─────────────────────────────────────── */
+function mockResult(notes) {
+  const t = (notes.split(/\s+/).slice(0,3).join(' ') || 'General Notes').replace(/[^a-zA-Z\s]/g,'').trim();
+  const cap = t.charAt(0).toUpperCase() + t.slice(1);
+  return `Topic: ${cap}
+
+Definition:
+This subject encompasses the fundamental principles and processes found in your notes. Understanding these core ideas is essential for mastering the topic and performing well in exams.
+
+Key Points:
+- Core concept one extracted and clarified from your raw notes
+- Second important principle that underpins the subject matter
+- Third critical idea you should remember for your examination
+
+Important Terms:
+- Term A: The primary definition and explanation of this key concept
+- Term B: Secondary term and its role within the broader subject
+- Term C: Third important vocabulary word with its precise meaning
+
+Formulas (if any):
+- None
+
+Summary:
+Your notes on ${cap} have been organized into a clear, exam-ready structure. Focus on the key points and important terms listed above. Review the definition section for a concise understanding of the core concepts.`;
+}
+
+/* ── Render ──────────────────────────────────────────── */
+function render(text, raw) {
+  const s = parse(text);
+  const out = document.getElementById('structuredOut');
+  out.style.display = 'flex';
+
+  out.innerHTML = `
+    <div class="s-header">
+      <div class="s-topic">${s.topic}</div>
+      <div class="s-ts">${new Date().toLocaleTimeString()}</div>
+    </div>
+
+    <div class="s-def">${s.definition}</div>
+
+    ${s.kps.length ? `
+    <div class="s-block">
+      <div class="s-block-head">
+        <div class="s-block-label">
+          <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          Key Points
+        </div>
+        <div class="s-block-count">${s.kps.length}</div>
+      </div>
+      <div class="s-block-body">${s.kps.map((p,i)=>`<div class="kp"><div class="kp-n">${i+1}</div><div class="kp-text">${p}</div></div>`).join('')}</div>
+    </div>` : ''}
+
+    ${s.terms.length ? `
+    <div class="s-block">
+      <div class="s-block-head">
+        <div class="s-block-label">
+          <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          Important Terms
+        </div>
+        <div class="s-block-count">${s.terms.length}</div>
+      </div>
+      <div class="s-block-body">${s.terms.map(t=>`<div class="term"><span class="term-k">${t.k}</span><span class="term-arrow">→</span><span class="term-v">${t.v}</span></div>`).join('')}</div>
+    </div>` : ''}
+
+    ${s.formulas.length && s.formulas[0]!=='None' ? `
+    <div class="s-block">
+      <div class="s-block-head">
+        <div class="s-block-label">
+          <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+          Formulas
+        </div>
+      </div>
+      <div class="s-block-body">${s.formulas.map(f=>`<div class="formula">${f}</div>`).join('')}</div>
+    </div>` : ''}
+
+    ${s.summary ? `
+    <div class="s-summary">
+      <div class="s-summary-label">
+        <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        Summary
+      </div>
+      ${s.summary}
+    </div>` : ''}
+  `;
+
+  addToList(s.topic);
+}
+
+function parse(txt) {
+  const line = (key) => { const m = txt.match(new RegExp(`${key}[:\\s]+(.+)`,'i')); return m ? m[1].trim() : ''; };
+  const block = (key, next) => { const m = txt.match(new RegExp(`${key}[:\\s]*\\n([\\s\\S]*?)(?=\\n(?:${next})|$)`,'i')); return m ? m[1].trim() : ''; };
+
+  const topic = line('Topic') || 'Untitled';
+  const definition = block('Definition','Key Points|Important Terms|Formulas|Summary');
+  const summary = (() => { const m = txt.match(/Summary[:\s]*\n([\s\S]*)$/i); return m ? m[1].trim() : ''; })();
+
+  const kpRaw = block('Key Points','Important Terms|Formulas|Summary');
+  const kps = kpRaw.split('\n').map(l => l.replace(/^[-•*\d.]+\s*/,'')).filter(Boolean);
+
+  const termRaw = block('Important Terms','Formulas|Summary');
+  const terms = termRaw.split('\n').map(l => {
+    const clean = l.replace(/^[-•*]\s*/,'');
+    const idx = clean.indexOf(':');
+    if (idx < 0) return null;
+    return { k: clean.slice(0,idx).trim(), v: clean.slice(idx+1).trim() };
+  }).filter(Boolean);
+
+  const fRaw = block('Formulas.*?','Summary');
+  const formulas = fRaw.split('\n').map(l => l.replace(/^[-•*]\s*/,'')).filter(Boolean);
+
+  return { topic, definition, kps, terms, formulas, summary };
+}
+
+/* ── Sidebar list ─────────────────────────────────────── */
+function addToList(topic) {
+  const list = document.getElementById('resultsList');
+  if (list.querySelector('.empty-results')) list.innerHTML = '';
+
+  const d = document.createElement('div');
+  d.className = 'result-item active';
+  d.innerHTML = `
+    <div class="result-thumb-ph">📄</div>
+    <div class="result-meta">
+      <div class="result-topic">${topic}</div>
+      <div class="result-time">${new Date().toLocaleTimeString()}</div>
+      <div class="result-tag tag-saved">✓ Saved</div>
+    </div>`;
+  list.querySelectorAll('.result-item').forEach(i => i.classList.remove('active'));
+  list.insertBefore(d, list.firstChild);
+}
+
+/* ── UI helpers ──────────────────────────────────────── */
+function setBusy(on) {
+  const btn = document.getElementById('goBtn');
+  btn.disabled = on;
+  document.getElementById('goBtnInner').innerHTML = on
+    ? '<div class="spin"></div> Organising...'
+    : 'Organise Notes ✦';
+  document.getElementById('canvasLabel').textContent = on ? 'PROCESSING' : 'OUTPUT';
+}
+
+function clearOutput() {
+  document.getElementById('structuredOut').style.display = 'none';
+  document.getElementById('structuredOut').innerHTML = '';
+  document.getElementById('emptyCanvas').style.display = 'flex';
+}
+
+function copyResult() {
+  const txt = document.getElementById('structuredOut').innerText;
+  if (!txt.trim()) { toast('Nothing to copy', 'err'); return; }
+  navigator.clipboard.writeText(txt).then(() => toast('Copied!', 'ok'));
+}
+
+function toast(msg, type='info') {
+  const t = document.createElement('div');
+  t.className = `toast toast-${type}`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3200);
+}
+
+/* ── Rail clicks ─────────────────────────────────────── */
+document.querySelectorAll('.ri').forEach(r => {
+  r.addEventListener('click', () => {
+    document.querySelectorAll('.ri').forEach(x => x.classList.remove('active'));
+    r.classList.add('active');
+  });
+});
+
+onTa();
+</script>
+</body>
+</html>
